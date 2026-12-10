@@ -1,0 +1,22 @@
+## Interface: 16001
+## Title: |cffffd100AltCdTracker|r
+## Notes: On-screen alert when long cooldowns are ready on any of your characters.
+## Notes-esES: Aviso en pantalla cuando tus habilidades de largo enfriamiento están listas en cualquier personaje.
+## Notes-esMX: Aviso en pantalla cuando tus habilidades de largo enfriamiento están listas en cualquier personaje.
+## Author: Thefyl
+## Version: 1.0.0
+## Category: Professions
+## IconTexture: Interface\AddOns\AltCdTracker\icon
+## SavedVariables: AltCdTrackerDB
+## AddonCompartmentFunc: AltCdTracker_OnAddonCompartmentClick
+
+Libs\LibStub.lua
+Libs\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0.lua
+
+Locale.lua
+Skills.lua
+Display.lua
+Options.lua
+Core.lua
