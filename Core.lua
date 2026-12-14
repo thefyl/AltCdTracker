@@ -219,6 +219,48 @@ function Core.PreviewEntries()
     return list
 end
 
+-- Aviso previo: lo marcado que quedará listo dentro del umbral configurado (horas + minutos).
+function Core.GetNotify()
+    local n = ns.db.notify
+    return {enabled = n.enabled and true or false, hours = n.hours or 0, minutes = n.minutes or 0}
+end
+
+function Core.SetNotify(enabled, hours, minutes)
+    local n = ns.db.notify
+    n.enabled = enabled and true or false
+    n.hours = math.max(0, math.min(999, math.floor(tonumber(hours) or 0)))
+    n.minutes = math.max(0, math.min(59, math.floor(tonumber(minutes) or 0)))
+    refresh()
+end
+
+function Core.SoonEntries(preview)
+    local list, n = {}, ns.db.notify
+    local limit = (n.hours or 0) * 3600 + (n.minutes or 0) * 60
+    if n.enabled and limit > 0 then
+        local now, mine = GetServerTime(), playerKey()
+        for key, c in pairs(ns.db.chars) do
+            for id, entry in pairs(c.skills) do
+                local left = entry.enabled and entry.readyAt and entry.readyAt - now
+                if left and left > 0 and left <= limit then
+                    list[#list + 1] = {title = Skills.Name(id), name = label(c), class = c.class, left = left, current = key == mine}
+                end
+            end
+        end
+        table.sort(list, function(a, b)
+            if a.left ~= b.left then return a.left < b.left end
+            if a.name ~= b.name then return a.name < b.name end
+            return a.title < b.title
+        end)
+    end
+    if preview and #list == 0 then
+        local c = me()
+        local name, class = c and c.name or "?", c and c.class
+        list[1] = {title = L.EXAMPLE_SKILL, name = name, class = class, left = 1200, current = true}
+        list[2] = {title = L.EXAMPLE_CRAFT, name = name, class = class, left = 2700, current = true}
+    end
+    return list
+end
+
 -- Personajes con algo en su lista (activado o no), el conectado primero.
 function Core.Characters()
     local list, mine = {}, playerKey()
@@ -344,7 +386,7 @@ end
 
 function Core.ResetPosition()
     if InCombatLockdown() then say(L.COMBAT); return end
-    ns.db.position, ns.db.scale = nil, nil
+    ns.db.position, ns.db.scale, ns.db.soonPosition = nil, nil, nil
     Display.ApplyPosition()
 end
 
@@ -369,6 +411,7 @@ function events.ADDON_LOADED(name)
     AltCdTrackerDB = AltCdTrackerDB or {}
     local db = AltCdTrackerDB
     db.chars, db.minimap = db.chars or {}, db.minimap or {}
+    db.notify = db.notify or {enabled = false, hours = 1, minutes = 0}
     -- desde la 0.4 todo se añade a mano: se vacían las listas de versiones anteriores
     if (db.version or 1) < 2 then
         for _, c in pairs(db.chars) do c.skills, c.removed = {}, nil end

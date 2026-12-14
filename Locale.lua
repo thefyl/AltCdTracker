@@ -36,6 +36,12 @@ local english = {
     FORGOT = "Character forgotten: %s",
     NOT_FOUND = "Character not found: %s",
     COMBAT = "Not possible during combat.",
+    NOTIFY = "Notify me before it is ready:",
+    HOURS_SHORT = "h",
+    MINUTES_SHORT = "min",
+    SOON_TITLE = "Ready soon",
+    SOON_DRAG = "Drag to move this icon",
+    SOON_RIGHT = "Right click: tracking window",
 }
 
 local spanish = {
@@ -73,6 +79,12 @@ local spanish = {
     FORGOT = "Personaje olvidado: %s",
     NOT_FOUND = "No encuentro el personaje: %s",
     COMBAT = "No se puede durante el combate.",
+    NOTIFY = "Avisarme antes de que esté lista:",
+    HOURS_SHORT = "h",
+    MINUTES_SHORT = "min",
+    SOON_TITLE = "Lista pronto",
+    SOON_DRAG = "Arrastra para mover este icono",
+    SOON_RIGHT = "Clic derecho: ventana de seguimiento",
 }
 
 -- Si no se detecta el idioma, o no es español, se usa inglés.

@@ -6,6 +6,7 @@ ns.Options = Options
 
 local frame, content, empty
 local headers, lines = {}, {}
+local notifyCheck, hoursBox, minutesBox
 
 local function createLine()
     local line = CreateFrame("Frame", nil, content)
@@ -93,9 +94,65 @@ local function button(text, width)
     return b
 end
 
+-- Aviso previo: casilla + horas + minutos.
+local function applyNotify()
+    local hours = tonumber(hoursBox:GetText()) or 0
+    local minutes = tonumber(minutesBox:GetText()) or 0
+    local on = notifyCheck:GetChecked() and true or false
+    ns.Core.SetNotify(on, hours, minutes)
+    local n = ns.Core.GetNotify()
+    hoursBox:SetText(tostring(n.hours))
+    minutesBox:SetText(tostring(n.minutes))
+    hoursBox:SetEnabled(on)
+    minutesBox:SetEnabled(on)
+end
+
+function Options.LoadNotify()
+    if not notifyCheck then return end
+    local n = ns.Core.GetNotify()
+    notifyCheck:SetChecked(n.enabled)
+    hoursBox:SetText(tostring(n.hours))
+    minutesBox:SetText(tostring(n.minutes))
+    hoursBox:SetEnabled(n.enabled)
+    minutesBox:SetEnabled(n.enabled)
+end
+
+local function numberBox(letters)
+    local box = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+    box:SetSize(letters == 3 and 34 or 26, 22)
+    box:SetAutoFocus(false)
+    box:SetNumeric(true)
+    box:SetMaxLetters(letters)
+    box:SetJustifyH("CENTER")
+    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", box.ClearFocus)
+    box:SetScript("OnEditFocusLost", applyNotify)
+    return box
+end
+
+local function createNotify()
+    notifyCheck = CreateFrame("CheckButton", nil, frame, "UICheckButtonTemplate")
+    notifyCheck:SetSize(24, 24)
+    notifyCheck:SetPoint("BOTTOMLEFT", 14, 94)
+    notifyCheck:SetScript("OnClick", applyNotify)
+    local text = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    text:SetPoint("LEFT", notifyCheck, "RIGHT", 2, 0)
+    text:SetText(L.NOTIFY)
+    hoursBox = numberBox(3)
+    hoursBox:SetPoint("LEFT", text, "RIGHT", 14, 0)
+    local h = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    h:SetPoint("LEFT", hoursBox, "RIGHT", 4, 0)
+    h:SetText(L.HOURS_SHORT)
+    minutesBox = numberBox(2)
+    minutesBox:SetPoint("LEFT", h, "RIGHT", 12, 0)
+    local m = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    m:SetPoint("LEFT", minutesBox, "RIGHT", 4, 0)
+    m:SetText(L.MINUTES_SHORT)
+end
+
 local function create()
     frame = CreateFrame("Frame", "AltCdTrackerOptions", UIParent, "BasicFrameTemplateWithInset")
-    frame:SetSize(430, 420)
+    frame:SetSize(430, 460)
     frame:SetPoint("LEFT", UIParent, "LEFT", 80, 60)
     frame:SetFrameStrata("DIALOG")
     frame:SetMovable(true)
@@ -110,7 +167,7 @@ local function create()
 
     local scroll = CreateFrame("ScrollFrame", "AltCdTrackerScroll", frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 12, -32)
-    scroll:SetPoint("BOTTOMRIGHT", -32, 94)
+    scroll:SetPoint("BOTTOMRIGHT", -32, 130)
     content = CreateFrame("Frame", nil, scroll)
     content:SetSize(384, 10)
     scroll:SetScrollChild(content)
@@ -151,6 +208,9 @@ local function create()
     reset:SetPoint("BOTTOMRIGHT", -16, 12)
     reset:SetScript("OnClick", function() ns.Core.ResetPosition() end)
 
+    createNotify()
+    Options.LoadNotify()
+
     frame:SetScript("OnHide", function() Options.SetPreview(false) end)
     frame:Hide()
 end
@@ -166,6 +226,7 @@ function Options.Toggle()
         frame:Hide()
     else
         frame:Show()
+        Options.LoadNotify()
         Options.Refresh()
     end
 end

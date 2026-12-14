@@ -18,6 +18,7 @@ even if it belongs to a character you are not playing right now.
   - **Blue** alerts belong to another character: log in with it to use them.
 - **You choose what to track** by spell or recipe ID. The list starts empty.
 - **Tracking window** grouped by character, with the time left, a checkbox and a delete button.
+- **Early notice (optional):** a glowing logo appears when something will be ready within the time you set (hours and minutes). Hover it to see what is coming and how long is left.
 - **Move and resize** the alert list (50% to 200%).
 - **Minimap button**, compatible with minimap button collectors.
 - Hidden during combat.
@@ -42,6 +43,15 @@ window opens so the addon can check the recipe and read its cooldown.
 | Dedicated Study | `1225469` |
 | Mooncloth | `18560` |
 
+## Early notice
+
+In the tracking window, tick **Notify me before it is ready** and set hours and minutes.
+When any tracked spell or craft, on any of your characters, is due within that time, a small glowing
+AltCdTracker logo appears. Hover over it to see what is about to be ready and the time left.
+Drag it anywhere, right click it to open the tracking window. It is off by default.
+
+![Early notice](images/early-notice.png)
+
 ## Using the alerts
 
 - **Spells:** one click casts them.
@@ -58,7 +68,7 @@ window opens so the addon can check the recipe and read its cooldown.
 | `/acd move` | Show or hide the preview |
 | `/acd add ID` | Track a spell or craft |
 | `/acd forget Name` | Remove a character and its list |
-| `/acd reset` | Restore the default position and size |
+| `/acd reset` | Restore the default position and size (alerts and early notice icon) |
 
 ## Installation
 

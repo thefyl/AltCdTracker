@@ -10,6 +10,7 @@ local anchor
 
 local MIN_SCALE, MAX_SCALE = 0.5, 2
 local grip, help
+local soon, soonDragging -- icono del aviso previo
 
 local function getScale() return ns.db.scale or 1 end
 
@@ -28,6 +29,28 @@ function Display.ApplyPosition()
     anchor:SetScale(scale)
     anchor:ClearAllPoints()
     anchor:SetPoint(p[1], UIParent, p[2], p[3] / scale, p[4] / scale)
+    if soon then
+        local sp = ns.db.soonPosition
+        soon:ClearAllPoints()
+        if sp then
+            soon:SetPoint("CENTER", UIParent, "BOTTOMLEFT", sp[1] / scale, sp[2] / scale)
+        else
+            soon:SetPoint("CENTER", UIParent, "CENTER", -230 / scale, 200 / scale)
+        end
+    end
+end
+
+local function stopSoonDrag()
+    if not soonDragging then return end
+    soonDragging = false
+    soon:StopMovingOrSizing()
+    soon:SetUserPlaced(false)
+    local x, y = soon:GetCenter()
+    if x and y then
+        local scale = getScale()
+        ns.db.soonPosition = {x * scale, y * scale}
+    end
+    Display.ApplyPosition()
 end
 
 local function updateHelp()
@@ -49,6 +72,7 @@ local function startDrag()
 end
 function Display.StopDrag()
     if grip then grip:SetScript("OnUpdate", nil) end
+    stopSoonDrag()
     if not dragging then return end
     dragging = false
     anchor:StopMovingOrSizing()
@@ -114,6 +138,66 @@ end
 
 local function setGlowColor(glow, r, g, b)
     for _, t in ipairs(glow.textures) do t:SetVertexColor(r, g, b, t.alpha) end
+end
+
+-- Icono del aviso previo: el logo brillante; al pasar el ratón lista lo que está a punto de estar listo.
+local function showSoonTooltip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine(L.SOON_TITLE, 1, 0.82, 0.15)
+    for _, e in ipairs(self.entries or {}) do
+        GameTooltip:AddDoubleLine(e.title, SecondsToTime(e.left), 1, 1, 1, 1, 0.67, 0.2)
+        local color = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
+        if color then
+            GameTooltip:AddLine("   |c" .. color.colorStr .. e.name .. "|r")
+        else
+            GameTooltip:AddLine("   " .. e.name, 0.8, 0.8, 0.8)
+        end
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(L.SOON_DRAG, 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(L.SOON_RIGHT, 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+local function createSoon()
+    soon = CreateFrame("Frame", "AltCdTrackerSoon", anchor)
+    soon:SetSize(48, 48)
+    soon:EnableMouse(true)
+    soon:SetMovable(true)
+    soon:SetClampedToScreen(true)
+    soon:RegisterForDrag("LeftButton")
+    local bg = soon:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.05, 0.04, 0.02, 0.9)
+    local icon = soon:CreateTexture(nil, "ARTWORK")
+    icon:SetAllPoints()
+    icon:SetTexture("Interface\\AddOns\\AltCdTracker\\icon")
+    soon.glow = createGlow(soon)
+    setGlowColor(soon.glow, 1, 0.82, 0.15)
+    soon:SetScript("OnDragStart", function(self)
+        if InCombatLockdown() then return end
+        soonDragging = true
+        self:StartMoving()
+    end)
+    soon:SetScript("OnDragStop", stopSoonDrag)
+    soon:SetScript("OnMouseUp", function(_, button)
+        if button == "RightButton" then ns.Options.Toggle() end
+    end)
+    soon:SetScript("OnEnter", showSoonTooltip)
+    soon:SetScript("OnLeave", GameTooltip_Hide)
+    soon:Hide()
+end
+
+local function updateSoon()
+    local list = ns.Core.SoonEntries(ns.preview)
+    soon.entries = list
+    soon:SetShown(#list > 0)
+    if #list > 0 then
+        if not soon.glow.anim:IsPlaying() then soon.glow.anim:Play() end
+        if GameTooltip:GetOwner() == soon then showSoonTooltip(soon) end
+    elseif GameTooltip:GetOwner() == soon then
+        GameTooltip:Hide()
+    end
 end
 
 local function createRow(index)
@@ -221,6 +305,7 @@ function Display.Update()
     end
     grip:SetShown(last and true or false)
     help:SetShown(last and true or false)
+    updateSoon()
 end
 
 function Display.Init()
@@ -242,6 +327,7 @@ function Display.Init()
     help:SetPoint("BOTTOM", anchor, "TOP", 0, 16)
     help:Hide()
 
+    createSoon()
     Display.ApplyPosition()
     RegisterStateDriver(anchor, "visibility", "[combat] hide; show")
 end
